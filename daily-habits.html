@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dayleaf · Daily habits</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#23392f;font:16px/1.5 "DM Sans",system-ui,sans-serif}main,header{max-width:760px;margin:auto;padding:24px}header{font:bold 23px Georgia;border-bottom:1px solid #c9cfc3}header span{color:#598154}h1{font:normal clamp(40px,8vw,68px)/1.05 Georgia;margin:10px 0 26px}#date{color:#566558;margin:20px 0 0}section{background:#fffefa;border:1px solid #dbdfd4;border-radius:18px;padding:22px;margin-bottom:18px}h2{font:normal 24px Georgia;margin:0 0 14px}progress{width:100%;accent-color:#407556;height:10px}label.row{display:flex;gap:14px;align-items:center;border-top:1px solid #e3e6de;padding:17px 0;cursor:pointer}.row input{width:22px;height:22px;accent-color:#407556;flex:none}.row small{display:block;color:#566558;font-size:14px}.row:has(:checked) strong{text-decoration:line-through;color:#627467}form{display:flex;gap:8px;flex-wrap:wrap}input[type=text]{flex:1;min-width:140px;padding:11px;border:1px solid #a4b1a5;border-radius:8px;font:inherit}button{background:#315e46;color:white;font:inherit;padding:10px 18px;border:0;border-radius:8px;cursor:pointer}#week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}#week small{display:block;color:#5d695e}#week b{font-size:14px}#warning{color:#873a1b}
+</style>
+<header><span>❧</span> Dayleaf</header><main><p id="date"></p><h1>Your daily habits</h1><p id="warning" role="alert"></p><section><h2>Today’s practice</h2><div id="count" aria-live="polite"></div><progress id="progress"></progress><div id="list"></div></section><section><h2>Add a habit</h2><form><input type="text" maxlength="80" required aria-label="Habit name" placeholder="e.g. Learn Spanish"><button>Add habit</button></form></section><section><h2>Completions this week</h2><div id="week"></div></section><section id="tasks"><h2>Tasks for today</h2><div id="dueList"></div><details><summary>Upcoming tasks</summary><div id="laterList"></div></details><h3>Schedule a task</h3><form id="taskForm"><input id="taskName" type="text" aria-label="Task name" maxlength="160" placeholder="What needs doing?" required><input id="dueDate" type="date" aria-label="Due date" required><label>Time <input type="time" id="dueTime" aria-label="Task time"></label><button>Add task</button></form></section></main>
+<script>
+const el=id=>document.getElementById(id)
+const key='dayleaf-v1'
+let state={habits:['Read','Move','Reflect'],done:{}}
+try{const saved=localStorage.getItem(key);if(saved)state=JSON.parse(saved)}catch{el('warning').textContent='Saved progress could not be loaded.'}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{el('warning').textContent='Storage is unavailable. Progress will last for this session.'}}
+const guides=[
+ [/read|book/i,['Read two pages.','Read for five minutes.','Read one page and pick a favorite line.']],
+ [/move|walk|exercise|run\b/i,['Start with a short warm-up.','Make time for five minutes of movement.','Take a short movement break today.']],
+ [/reflect|journal|gratitude/i,['Write down one thing that went well.','Describe a moment you want to remember.','Write one sentence about how you feel.']],
+ [/learn|study|language/i,['Review one thing you learned yesterday.','Practice one new concept for five minutes.','Recall three things from memory.']]
+]
+function suggestion(name,day){const options=guides.find(([pattern])=>pattern.test(name))?.[1]??[`Do the smallest version of “${name}” today.`,`Pick a time for “${name}” and follow through.`,`Practice “${name}” and note one thing you noticed.`];return options[day%options.length]}
+function dateKey(d){return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')}
+let displayed=''
+function render(){const now=new Date();displayed=dateKey(now);const day=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)
+ const done=state.done[displayed]??[];el('date').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})
+ el('count').textContent=done.length+' of '+state.habits.length+' complete';el('progress').max=state.habits.length;el('progress').value=done.length;el('progress').setAttribute('aria-label','Daily habit completion')
+ el('list').replaceChildren();for(const name of state.habits){const row=document.createElement('label'),box=document.createElement('input'),body=document.createElement('span'),title=document.createElement('strong'),hint=document.createElement('small');row.className='row';box.type='checkbox';box.checked=done.includes(name);title.textContent=name;hint.textContent=suggestion(name,day);box.onchange=()=>{if(dateKey(new Date())!==displayed){render();return}state.done[displayed]=box.checked?[...done,name]:done.filter(n=>n!==name);save();render();Array.from(el('list').querySelectorAll('input'))[state.habits.indexOf(name)].focus()};body.append(title,hint);row.append(box,body);el('list').append(row)}
+ el('week').replaceChildren();for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const cell=document.createElement('div'),label=document.createElement('small'),value=document.createElement('b');label.textContent=d.toLocaleDateString(undefined,{weekday:'short'});value.textContent=(state.done[dateKey(d)]??[]).length;cell.title=d.toLocaleDateString();cell.append(label,value);el('week').append(cell)}}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();const input=e.target.querySelector('input'),name=input.value.trim();if(!name||state.habits.some(n=>n.toLowerCase()===name.toLowerCase())){input.setCustomValidity(name?'This habit is already on your list.':'Enter a habit name.');input.reportValidity();return}state.habits.push(name);save();input.value='';render()}
+document.querySelector('form input').oninput=e=>e.target.setCustomValidity('')
+const tasksPanel=el('tasks')
+el('list').closest('section').after(tasksPanel)
+function localISO(d=new Date()){
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+function renderTasks(){
+ const today=localISO()
+ const due=el('dueList'), later=el('laterList')
+ due.replaceChildren()
+ later.replaceChildren()
+ for(const task of [...(state.tasks||[])].sort((a,b)=>a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''))){
+  if(task.completed && task.completed!==today)continue
+  const row=document.createElement('label'), box=document.createElement('input'), body=document.createElement('span'), title=document.createElement('strong'), hint=document.createElement('small')
+  row.className='row'
+  box.type='checkbox'
+  box.checked=Boolean(task.completed)
+  box.onchange=()=>{task.completed=box.checked?localISO():null;save();renderTasks()}
+  title.textContent=task.name
+  hint.textContent=task.date===today?'Due today':(task.date<today?'Past due · ':'Due ')+task.date
+  if(task.time){const [hour,minute]=task.time.split(':');hint.textContent+=` at ${Number(hour)%12||12}:${minute} ${Number(hour)<12?'AM':'PM'}`}
+  body.append(title,hint)
+  row.append(box,body)
+  ;(task.date<=today?due:later).append(row)
+ }
+ if(!due.children.length)due.textContent='No tasks due today.'
+ if(!later.children.length)later.textContent='No upcoming tasks.'
+}
+el('dueDate').value=localISO()
+const schedule=document.createElement('label')
+const taskNames=document.createElement('textarea')
+taskNames.id='taskName'
+taskNames.required=true
+taskNames.rows=3
+taskNames.placeholder='Enter one task per line'
+taskNames.setAttribute('aria-label','Tasks, one per line')
+el('taskName').replaceWith(taskNames)
+el('tasks').querySelector('h3').textContent='Schedule tasks'
+el('taskForm').querySelector('button').textContent='Schedule tasks'
+const receipt=document.createElement('p')
+receipt.setAttribute('role','status')
+el('taskForm').after(receipt)
+schedule.innerHTML='Repeat <select id="repeat"><option value="ongoing">Every day until changed</option><option value="once">Once</option><option value="month">Daily for the whole month</option></select>'
+const monthField=document.createElement('input')
+monthField.type='month'
+monthField.setAttribute('aria-label','Task month')
+monthField.hidden=true
+monthField.disabled=true
+monthField.required=true
+el('dueDate').before(schedule,monthField)
+el('repeat').onchange=()=>{
+ const recurring=el('repeat').value==='month'
+ monthField.hidden=monthField.disabled=!recurring
+ el('dueDate').hidden=el('dueDate').disabled=recurring
+ el('dueTime').required=el('repeat').value!=='once'
+ if(recurring)monthField.value=localISO(month).slice(0,7)
+}
+el('taskForm').onsubmit=e=>{
+ e.preventDefault()
+ const names=taskNames.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
+ if(!names.length)return
+ state.tasks??=[]
+ const time=el('dueTime').value
+ if(el('repeat').value==='ongoing'){
+  state.routines??=[]
+  const start=el('dueDate').value
+  for(const name of names)state.routines.push({name,time,start,series:crypto.randomUUID()})
+  month=new Date(start+'T12:00:00')
+  ensureRoutineMonth(month)
+  receipt.textContent='Scheduled daily from '+start+' at '+time+', continuing every month.'
+ }else if(el('repeat').value==='month'){
+  const [year,number]=monthField.value.split('-').map(Number)
+  month=new Date(year,number-1,1)
+  const days=new Date(year,number,0).getDate()
+  for(const name of names){
+   const series=crypto.randomUUID()
+   for(let day=1;day<=days;day++){
+    state.tasks.push({name,date:localISO(new Date(year,number-1,day)),time,series,completed:null})
+   }
+  }
+  receipt.textContent=names.length+' scheduled for every day of '+month.toLocaleDateString(undefined,{month:'long',year:'numeric'})+' at '+time+'.'
+ }else{
+  for(const name of names)state.tasks.push({name,date:el('dueDate').value,time,completed:null})
+  receipt.textContent=names.length+' scheduled for '+el('dueDate').value+'.'
+ }
+ save()
+ el('taskName').value=''
+ renderTasks()
+}
+renderTasks()
+render();setInterval(()=>{if(dateKey(new Date())!==displayed){if(el('dueDate').value===displayed.split('-').map(v=>v.padStart(2,'0')).join('-'))el('dueDate').value=localISO();render();renderTasks()}},1000)
+const sheet=document.createElement('section')
+sheet.innerHTML='<div class="month-nav"><h2 id="monthTitle"></h2><nav><button aria-label="Previous month">‹</button> <button>This month</button> <button aria-label="Next month">›</button></nav></div><div class="scroll"><table id="grid" aria-labelledby="monthTitle"></table></div>'
+const heading=document.querySelector('h1')
+heading.textContent='Monthly checklist'
+heading.after(sheet)
+const current=new Date()
+let month=new Date(current.getFullYear(),current.getMonth(),1)
+el('repeat').value='ongoing'
+el('repeat').onchange()
+el('dueTime').value='06:00'
+function ensureRoutineMonth(date){
+ if(!state.routines?.length)return
+ state.tasks??=[]
+ const known=new Set(state.tasks.map(t=>t.series+'|'+t.date))
+ const cursor=new Date(date.getFullYear(),date.getMonth(),1)
+ let changed=false
+ while(cursor.getMonth()===date.getMonth()){
+  const iso=localISO(cursor)
+  for(const r of state.routines){
+   const id=r.series+'|'+iso
+   if(iso<r.start||known.has(id))continue
+   state.tasks.push({series:r.series,name:r.name,time:r.time,date:iso,completed:null})
+   known.add(id)
+   changed=true
+  }
+  cursor.setDate(cursor.getDate()+1)
+ }
+ if(changed)save()
+}
+function drawMonth(){
+ ensureRoutineMonth(month)
+ const year=month.getFullYear(), number=month.getMonth()
+ const dates=Array.from({length:new Date(year,number+1,0).getDate()},(_,i)=>new Date(year,number,i+1))
+ const today=localISO(), grid=el('grid')
+ el('monthTitle').textContent=month.toLocaleDateString(undefined,{year:'numeric',month:'long'})
+ grid.replaceChildren()
+ const header=grid.createTHead().insertRow()
+ function label(row,text,scope){
+  const th=document.createElement('th')
+  th.scope=scope
+  th.textContent=text
+  row.append(th)
+  return th
+ }
+ label(header,'Habit or task','col')
+ for(const day of dates){
+  const th=label(header,day.getDate(),'col'), weekday=document.createElement('small')
+  weekday.textContent=day.toLocaleDateString(undefined,{weekday:'narrow'})
+  th.prepend(weekday)
+  if(localISO(day)===today)th.className='today'
+ }
+ const body=grid.createTBody()
+ function addRow(name,occurrences){
+  const task=occurrences?.values().next().value
+  const row=body.insertRow(), th=label(row,name,'row')
+  const streak=document.createElement('small')
+  streak.className='streak'
+  th.append(streak)
+  function updateStreak(){
+   const cursor=new Date()
+   const completed=d=>task?Boolean(occurrences.get(localISO(d))?.completed):(state.done[dateKey(d)]||[]).includes(name)
+   if(!completed(cursor))cursor.setDate(cursor.getDate()-1)
+   let length=0
+   while(completed(cursor)){
+    length++
+    cursor.setDate(cursor.getDate()-1)
+   }
+   if(!task)length=habitHistory(name).current
+   streak.textContent=length+'-day streak'
+  }
+  updateStreak()
+  if(task?.time){
+   const time=document.createElement('small')
+   time.textContent=new Date(task.date+'T'+task.time).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})
+   th.append(time)
+  }
+  for(const day of dates){
+   const cell=row.insertCell(), iso=localISO(day), key=dateKey(day)
+   const occurrence=occurrences?.get(iso)
+   if(occurrences && !occurrence)continue
+   if(!task && !habitDue(name,day))continue
+   if(iso===today)cell.className='today'
+   const box=document.createElement('input')
+   box.type='checkbox'
+   box.setAttribute('aria-label',name+' · '+iso)
+   box.checked=occurrence?Boolean(occurrence.completed):(state.done[key]||[]).includes(name)
+   box.onchange=()=>{
+    if(occurrence)occurrence.completed=box.checked?localISO():null
+    else{
+     const names=new Set(state.done[key]||[])
+     if(box.checked)names.add(name)
+     else names.delete(name)
+     state.done[key]=[...names]
+    }
+    save()
+    render()
+    renderTasks()
+    updateStreak()
+   }
+   cell.append(box)
+  }
+ }
+ for(const name of state.habits)addRow(name,null)
+ const prefix=localISO(month).slice(0,7)
+ const groups=new Map()
+ for(const task of [...(state.tasks||[])].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||''))){
+  if(!task.date.startsWith(prefix))continue
+  const groupKey=task.series||task
+  if(!groups.has(groupKey))groups.set(groupKey,new Map())
+  groups.get(groupKey).set(task.date,task)
+ }
+ for(const group of groups.values())addRow(group.values().next().value.name,group)
+}
+sheet.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+ const base=i===1?new Date():month
+ month=new Date(base.getFullYear(),base.getMonth()+i-1,1)
+ drawMonth()
+})
+document.addEventListener('change',e=>{if(e.target.type==='checkbox'&&!sheet.contains(e.target))setTimeout(drawMonth,0)},true)
+document.addEventListener('submit',()=>setTimeout(drawMonth,0),true)
+</script><style>
+main,header{max-width:1550px}.month-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.month-nav h2{margin:0}.month-nav button{padding:6px 12px}.scroll{overflow:auto;margin-top:18px}#grid{width:100%;border-spacing:0;font-size:14px}#grid td,#grid th{min-width:34px;text-align:center;border-right:1px solid #dbe0d6;border-bottom:1px solid #dbe0d6;padding:6px 2px}#grid th{background:#eef2e9}#grid th:first-child{position:sticky;left:0;text-align:left;padding-left:9px;min-width:125px;max-width:190px;overflow-wrap:anywhere}#grid small{display:block;font-size:11px;font-weight:400}#grid .today{background:#dcecd8}#grid input{width:18px;height:18px;accent-color:#315e46;cursor:pointer}#grid td:empty{background:#f5f5f0}
+</style><style>
+:root{--ink:#201e1b;--paper:#fcfbf8;--base:#eae7e1;--line:#e8e5df}body{background:var(--base);color:var(--ink);font:15px/1.45 "DM Sans","Segoe UI",sans-serif}header,main{max-width:1280px;padding:18px 24px}header{border:0;display:flex;align-items:center;gap:18px;font:700 17px inherit}header nav{display:flex;overflow:auto;gap:3px;background:var(--paper);padding:4px;border-radius:24px}button{background:#1e1d1a;color:white;border-radius:24px;font-size:14px}header button{background:transparent;color:var(--ink);white-space:nowrap}header button[aria-current=true],.days .selected{background:#171614;color:white}main{padding-top:0}section,.card{background:var(--paper);border:0;border-radius:18px;padding:20px;margin:0 0 12px}h1,h2,h3{font-family:"DM Sans","Segoe UI",sans-serif;font-weight:650;letter-spacing:-.035em}h1{font-size:clamp(32px,4vw,52px);margin:0 0 5px}h2{font-size:21px}p{margin:7px 0}.hero,.days,.columns,.barline{display:flex;gap:12px}.hero,.barline{align-items:center;justify-content:space-between}.hero{min-height:148px;padding:26px 32px}.metric{font-size:42px;line-height:1}.stones{display:grid;justify-items:center;margin-left:auto;margin-right:5%}.stones i{height:16px;border-radius:50%;width:46px;background:#efc898}.stones i:nth-child(2){width:60px;background:#d9aabe}.stones i:nth-child(3){width:74px;background:#ccbed5}.stones i:nth-child(4){width:90px;background:#a6c6a9}.days{margin:9px 0 14px}.days button{flex:1;background:var(--paper);color:var(--ink);border-radius:13px;padding:8px}.days strong{display:block}.columns{align-items:flex-start}.columns>div{flex:1;min-width:0}.entry{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.entry input{width:17px;height:17px;accent-color:#799e76}.entry:has(:checked) span{text-decoration:line-through;color:#777}.muted,.entry small{color:#67635d}input,select,textarea{font:inherit;max-width:100%;padding:7px;border:1px solid #d3d0ca;border-radius:8px}textarea{width:100%}form{align-items:center;margin:10px 0}meter{width:100%}.compact{padding:4px 12px}.sheetlink{margin:8px 0}#warning:empty{display:none}#board{background:transparent;padding:0}.days button:focus-visible,button:focus-visible{outline:3px solid #9478ab}body [hidden]{display:none!important}@media(max-width:760px){header,.columns{display:block}header nav{margin-top:8px}main,header{padding:12px}.hero{padding:16px}.stones{display:none}.days{gap:3px}.days button{padding:6px 1px}.metric{font-size:30px}}
+</style>
+<script>
+const pages=['Calendar','Today','Insights','Levels','Challenges','Focus','Planner','Settings']
+const main=document.querySelector('main'),topbar=document.querySelector('header')
+const panel=document.createElement('div')
+panel.id='board'
+const habitForm=document.querySelector('form:not(#taskForm)').closest('section')
+const taskForm=el('taskForm'), scheduleTitle=taskForm.previousElementSibling
+const scheduleCard=document.createElement('section')
+scheduleCard.append(scheduleTitle,taskForm,receipt)
+for(const child of [...main.children])child.hidden=true
+main.append(panel)
+main.prepend(el('warning'))
+el('warning').hidden=false
+topbar.textContent='Dayleaf'
+const tabs=document.createElement('nav')
+tabs.setAttribute('aria-label','Planner sections')
+topbar.append(tabs)
+let active='Calendar', selected=new Date(), moneyMonth=localISO().slice(0,7)
+const planner=state.planner??={}
+for(const field of ['groceries','care','contacts','reminders','ledger'])planner[field]??=[]
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function act(text,action){const b=node('button',text);b.type='button';b.onclick=action;return b}
+function card(parent,title){const c=node('section');parent.append(c);if(title)c.append(node('h2',title));return c}
+function columns(){const row=node('div',null,'columns');panel.append(row);return Array.from({length:3},()=>{const col=node('div');row.append(col);return col})}
+function empty(c,msg){c.append(node('p',msg,'muted'))}
+function refresh(){save();drawMonth();renderTasks();render();paint()}
+function line(c,title,checked,change,detail){const l=node('label',null,'entry'),b=node('input');b.type='checkbox';b.checked=checked;b.onchange=()=>{change(b.checked);refresh()};l.append(b);if(detail)l.append(node('small',detail));l.append(node('span',title));c.append(l)}
+function field(f,type,label,initial){const l=node('label',label+' '),i=node('input');i.type=type;i.required=true;if(initial)i.value=initial;l.append(i);f.append(l);return i}
+function addForm(c,fields,submit,button='Add'){const f=node('form');c.append(f);const inputs=fields.map(spec=>field(f,...spec));f.append(node('button',button));f.onsubmit=e=>{e.preventDefault();const vals=inputs.map(i=>i.value.trim());if(vals.every(Boolean)){submit(...vals);refresh()}};return inputs}
+function jump(name){active=name;paint()}
+for(const name of pages)tabs.append(act(name,()=>jump(name)))
+function show(element){element.hidden=false;panel.append(element)}
+function taskLine(c,t){line(c,t.name,!!t.completed,v=>t.completed=v?localISO():null,t.time)}
+function dashboard(){
+ ensureRoutineMonth(selected)
+ const iso=localISO(selected), key=dateKey(selected), today=iso===localISO()
+ const tasks=(state.tasks||[]).filter(t=>t.date===iso).sort((a,b)=>a.time.localeCompare(b.time))
+ const scheduled=state.habits.filter(name=>habitDue(name,selected)),checked=(state.done[key]||[]).filter(name=>scheduled.includes(name)),total=tasks.length+scheduled.length,done=tasks.filter(t=>t.completed).length+checked.length
+ const hero=card(panel);hero.className='hero';const intro=node('div'),hour=new Date().getHours()
+ intro.append(node('h1',today?'Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+'.':selected.toLocaleDateString(undefined,{weekday:'long'})),node('p',selected.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}),'muted'))
+ const stones=node('div',null,'stones');for(let i=0;i<4;i++)stones.append(node('i'))
+ const stats=node('div');stats.append(node('strong',(total?Math.round(done*100/total):0)+'%','metric'),node('p',done+' of '+total+' complete','muted'));hero.append(intro,stones,stats)
+ const monday=new Date(selected);monday.setDate(monday.getDate()-(monday.getDay()+6)%7)
+ const controls=node('div',null,'barline');panel.append(controls)
+ function shift(n){selected.setDate(selected.getDate()+n);paint()}
+ controls.append(act('‹ Previous week',()=>shift(-7)),act('Today',()=>{selected=new Date();paint()}),act('Next week ›',()=>shift(7)))
+ const days=node('div',null,'days');panel.append(days)
+ for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(d.getDate()+i);const b=act(d.toLocaleDateString(undefined,{weekday:'short'}),()=>{selected=d;paint()});b.append(node('strong',d.getDate()));if(localISO(d)===iso)b.className='selected';days.append(b)}
+ const [a,b,c]=columns(),sched=card(a,selected.toLocaleDateString(undefined,{weekday:'long'})+' schedule')
+ tasks.forEach(t=>taskLine(sched,t));if(!tasks.length)empty(sched,'No tasks scheduled.');sched.append(act('Schedule tasks',()=>{jump('Calendar');taskNames.focus()}))
+ const trackers=card(b,'Trackers');for(const name of scheduled)line(trackers,name,checked.includes(name),v=>{state.done[key]=v?[...checked,name]:checked.filter(n=>n!==name)})
+ const up=card(c,'Coming up');const upcoming=(state.tasks||[]).filter(t=>t.date>iso&&!t.completed).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,4)
+ for(const t of upcoming)up.append(node('p',t.date+' · '+(t.time||'')+' '+t.name));if(!upcoming.length)empty(up,'No upcoming tasks.')
+ const rem=card(c,'Reminders');rem.append(node('p','6:00 AM · Daily planner'));for(const r of planner.reminders.filter(r=>!r.done&&r.date<=iso))line(rem,r.name,false,v=>r.done=v,r.date)
+}
+function listView(title,prop,label,dated=false){
+ const c=card(panel,title),items=planner[prop]
+ addForm(c,dated?[['text',label],['date','Date',localISO()]]:[['text',label]],(name,date)=>items.push({name,date,done:false}))
+ for(const item of items)line(c,item.name,!!item.done,v=>item.done=v,item.date)
+ if(!items.length)empty(c,'No items yet.')
+}
+function care(){
+ const c=card(panel,'Skin & hair'), f=node('form');c.append(f)
+ const name=field(f,'text','Routine step'),period=node('select');period.setAttribute('aria-label','Routine time')
+ for(const p of ['Morning','Evening'])period.append(node('option',p));f.append(period,node('button','Add step'));f.onsubmit=e=>{e.preventDefault();if(name.value.trim()){planner.care.push({name:name.value.trim(),period:period.value,done:{}});refresh()}}
+ for(const p of ['Morning','Evening']){const box=card(panel,p);const steps=planner.care.filter(r=>r.period===p);for(const r of steps)line(box,r.name,!!r.done[localISO()],v=>r.done[localISO()]=v);if(!steps.length)empty(box,'No steps scheduled.')}
+}
+function money(){
+ const head=card(panel,'Money'),monthInput=field(head,'month','Budget month',moneyMonth);monthInput.onchange=()=>{if(monthInput.value){moneyMonth=monthInput.value;paint()}}
+ const entries=planner.ledger.filter(x=>x.date.startsWith(moneyMonth)),sum=kind=>entries.filter(x=>x.kind===kind).reduce((s,x)=>s+x.amount,0)
+ const fmt=n=>n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})
+ head.append(node('h1',fmt(sum('Income')-sum('Expense')-sum('Bill'))),node('p','Left this month · Income '+fmt(sum('Income'))+' · Expenses '+fmt(sum('Expense'))+' · Bills '+fmt(sum('Bill'))))
+ const [a,b,c]=columns()
+ for(const [col,kind,title] of [[a,'Expense','Spending'],[b,'Bill','Monthly bills'],[c,'Income','Income']]){
+  const box=card(col,title),inputs=addForm(box,[['text',kind==='Expense'?'Category':'Description'],['number','Amount'],['date','Date',moneyMonth===localISO().slice(0,7)?localISO():moneyMonth+'-01']],(name,amount,date)=>{planner.ledger.push({kind,name,amount:Number(amount),date,paid:false});moneyMonth=date.slice(0,7)})
+  inputs[1].min='0.01';inputs[1].step='0.01'
+  for(const x of entries.filter(x=>x.kind===kind)){if(kind==='Bill')line(box,x.name+' · '+fmt(x.amount),x.paid,v=>x.paid=v,x.date);else box.append(node('p',x.name+' · '+fmt(x.amount)+' · '+x.date))}
+ }
+ const byCat=new Map(),weeks=[0,0,0,0,0]
+ for(const x of entries.filter(x=>x.kind==='Expense')){byCat.set(x.name,(byCat.get(x.name)||0)+x.amount);weeks[Math.floor((Number(x.date.slice(-2))-1)/7)]+=x.amount}
+ function bars(title,items){const box=card(panel,title);for(const [label,value] of items){box.append(node('p',label+' · '+fmt(value)));const meter=node('meter');meter.max=Math.max(1,...items.map(i=>i[1]));meter.value=value;box.append(meter)}}
+ bars('Where it went',[...byCat]);bars('Spending by week',weeks.map((v,i)=>['Week '+(i+1),v]))
+}
+function paint(){
+ for(const item of [sheet,scheduleCard,habitForm,...panel.querySelectorAll('section')]){
+  if(item===sheet||item===scheduleCard||item===habitForm||item.id==='tasks'||item.querySelector('#list,#week')){item.hidden=true;main.append(item)}
+ }
+ panel.replaceChildren()
+ for(const tab of tabs.children)tab.setAttribute('aria-current',String(tab.textContent===active))
+ if(active==='Today'){dashboard();dailyAreas();trackingPanel(selected)}
+ if(active==='Planner'){const menu=card(panel,'Planner');for(const name of ['Work','Groceries','Notebook','Skin & hair','Network','Money','More'])menu.append(act(name,()=>jump(name)))}
+ if(active==='Insights')insights()
+ if(active==='Levels')levels()
+ if(active==='Challenges')challenges()
+ if(active==='Focus')focusPage()
+ if(active==='Settings')settings()
+ if(active==='Calendar'){show(sheet);monthOverview();show(scheduleCard);show(el('tasks'));drawMonth()}
+ if(active==='Groceries'){groceryLists();mealWeek()}
+ if(active==='Work')workBoard()
+ if(active==='Notebook')notebook()
+ if(active==='Skin & hair')care()
+ if(active==='Network')listView('Network','contacts','Person or follow-up',true)
+ if(active==='Money')money()
+ if(active==='More'){show(habitForm);listView('Reminders','reminders','Reminder',true);show(el('list').closest('section'));show(el('week').closest('section'))}
+}
+document.title='Dayleaf · Daily planner'
+</script><script src="dayleaf-tracking.js"></script><script>applyTheme();paint()
+</script><style>#grid td:has(input:checked){background:#c4dfca}#grid th .streak{color:#386042;font-weight:650}</style></html>
