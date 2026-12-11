@@ -199,6 +199,7 @@ function groceryLists(){
  const items=card(panel,current.name)
  addForm(items,[['text','Item'],['text','Quantity','1']],(name,quantity)=>planner.groceries.push({name,quantity,listId:current.id,done:false}),'Add item')
  const visible=planner.groceries.filter(item=>(item.listId||'original')===current.id)
+ items.append(node('p',visible.filter(item=>item.done).length+' of '+visible.length+' items checked','muted'))
  for(const item of visible)line(items,item.name,!!item.done,v=>item.done=v,item.quantity)
  if(!visible.length)empty(items,'No items yet.')
 }
@@ -290,7 +291,7 @@ function dailyAreas(){
  const items=(state.tasks||[]).filter(t=>t.date===localISO(selected)&&t.area)
  if(!items.length)return
  const c=card(panel,'Daily progress')
- for(const area of ['Work','Home','Self-care']){const group=items.filter(t=>t.area===area);if(!group.length)continue;const count=group.filter(t=>t.completed).length;c.append(node('p',area+' · '+Math.round(count*100/group.length)+'% · '+count+' of '+group.length+' complete'));const bar=node('progress');bar.value=count;bar.max=group.length;c.append(bar)}
+ for(const area of ['Work','Home','Self-care']){const group=items.filter(t=>t.area===area);if(!group.length)continue;const count=group.filter(t=>t.completed).length;c.append(node('p',area+' · '+Math.round(count*100/group.length)+'% · '+count+' of '+group.length+' complete'));const bar=node('progress');bar.value=count;bar.max=group.length;c.append(bar);for(const task of group)taskLine(c,task)}
 }
 skin.textContent+=' .month-days,.meal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}.month-days button{text-align:left;min-height:60px;background:var(--base);color:var(--ink)}.month-days small{display:block;overflow:hidden}.meal-days input{width:100%}.meal-days label{display:block}.month-layout textarea{display:block;width:100%}summary{cursor:pointer}@media(max-width:760px){.meal-days{grid-template-columns:repeat(2,1fr)}.month-days button{padding:4px}}'
 skin.textContent+=' .work-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.work-week section{padding:12px}.work-week .entry{flex-wrap:wrap}nav[aria-label=\x22Agenda view\x22] button[aria-pressed=false]{background:var(--base);color:var(--ink)}'
