@@ -302,27 +302,36 @@ function listView(title,prop,label,dated=false){
  for(const item of items)line(c,item.name,!!item.done,v=>item.done=v,item.date)
  if(!items.length)empty(c,'No items yet.')
 }
+let careDate=localISO()
 function care(){
  const c=card(panel,'Skin & hair'), f=node('form');c.append(f)
+ const chosen=field(c,'date','Routine date',careDate);chosen.onchange=()=>{if(chosen.value){careDate=chosen.value;paint()}}
  const name=field(f,'text','Routine step'),period=node('select');period.setAttribute('aria-label','Routine time')
- for(const p of ['Morning','Evening'])period.append(node('option',p));f.append(period,node('button','Add step'));f.onsubmit=e=>{e.preventDefault();if(name.value.trim()){planner.care.push({name:name.value.trim(),period:period.value,done:{}});refresh()}}
- for(const p of ['Morning','Evening']){const box=card(panel,p);const steps=planner.care.filter(r=>r.period===p);for(const r of steps)line(box,r.name,!!r.done[localISO()],v=>r.done[localISO()]=v);if(!steps.length)empty(box,'No steps scheduled.')}
+ for(const p of ['Morning','Evening','Hair'])period.append(node('option',p));f.append(period,node('button','Add step'));f.onsubmit=e=>{e.preventDefault();if(name.value.trim()){planner.care.push({name:name.value.trim(),period:period.value,done:{}});refresh()}}
+ for(const p of ['Morning','Evening','Hair']){const box=card(panel,p);const steps=planner.care.filter(r=>r.period===p);for(const r of steps)line(box,r.name,!!r.done[careDate],v=>r.done[careDate]=v);if(!steps.length)empty(box,'No steps scheduled.')}
 }
+let moneyView='Month',moneyDay=localISO()
 function money(){
- const head=card(panel,'Money'),monthInput=field(head,'month','Budget month',moneyMonth);monthInput.onchange=()=>{if(monthInput.value){moneyMonth=monthInput.value;paint()}}
- const entries=planner.ledger.filter(x=>x.date.startsWith(moneyMonth)),sum=kind=>entries.filter(x=>x.kind===kind).reduce((s,x)=>s+x.amount,0)
+ const head=card(panel,'Money'),view=picker(head,'View',['Month','Week'],moneyView)
+ view.onchange=()=>{moneyView=view.value;paint()}
+ const weekly=moneyView==='Week'
+ const range=plannerWeek(moneyDay)
+ const input=field(head,weekly?'date':'month',weekly?'Week containing':'Budget month',weekly?moneyDay:moneyMonth)
+ input.onchange=()=>{if(!input.value)return;if(weekly)moneyDay=input.value;else moneyMonth=input.value;paint()}
+ if(weekly)head.append(node('p',range[0]+' – '+range[6]))
+ const entries=planner.ledger.filter(x=>weekly?range.includes(x.date):x.date.startsWith(moneyMonth)),sum=kind=>entries.filter(x=>x.kind===kind).reduce((s,x)=>s+x.amount,0)
  const fmt=n=>n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})
- head.append(node('h1',fmt(sum('Income')-sum('Expense')-sum('Bill'))),node('p','Left this month · Income '+fmt(sum('Income'))+' · Expenses '+fmt(sum('Expense'))+' · Bills '+fmt(sum('Bill'))))
+ head.append(node('h1',fmt(sum('Income')-sum('Expense')-sum('Bill'))),node('p',(weekly?'Left this week':'Left this month')+' · Income '+fmt(sum('Income'))+' · Expenses '+fmt(sum('Expense'))+' · Bills '+fmt(sum('Bill'))))
  const [a,b,c]=columns()
  for(const [col,kind,title] of [[a,'Expense','Spending'],[b,'Bill','Monthly bills'],[c,'Income','Income']]){
-  const box=card(col,title),inputs=addForm(box,[['text',kind==='Expense'?'Category':'Description'],['number','Amount'],['date','Date',moneyMonth===localISO().slice(0,7)?localISO():moneyMonth+'-01']],(name,amount,date)=>{planner.ledger.push({kind,name,amount:Number(amount),date,paid:false});moneyMonth=date.slice(0,7)})
+  const box=card(col,title),inputs=addForm(box,[['text',kind==='Expense'?'Category':'Description'],['number','Amount'],['date','Date',weekly?moneyDay:moneyMonth===localISO().slice(0,7)?localISO():moneyMonth+'-01']],(name,amount,date)=>{planner.ledger.push({kind,name,amount:Number(amount),date,paid:false});moneyMonth=date.slice(0,7);moneyDay=date})
   inputs[1].min='0.01';inputs[1].step='0.01'
   for(const x of entries.filter(x=>x.kind===kind)){if(kind==='Bill')line(box,x.name+' · '+fmt(x.amount),x.paid,v=>x.paid=v,x.date);else box.append(node('p',x.name+' · '+fmt(x.amount)+' · '+x.date))}
  }
  const byCat=new Map(),weeks=[0,0,0,0,0]
  for(const x of entries.filter(x=>x.kind==='Expense')){byCat.set(x.name,(byCat.get(x.name)||0)+x.amount);weeks[Math.floor((Number(x.date.slice(-2))-1)/7)]+=x.amount}
  function bars(title,items){const box=card(panel,title);for(const [label,value] of items){box.append(node('p',label+' · '+fmt(value)));const meter=node('meter');meter.max=Math.max(1,...items.map(i=>i[1]));meter.value=value;box.append(meter)}}
- bars('Where it went',[...byCat]);bars('Spending by week',weeks.map((v,i)=>['Week '+(i+1),v]))
+ bars('Where it went',[...byCat]);if(weekly)bars('Daily spending',range.map(d=>[d,entries.filter(e=>e.kind==='Expense'&&e.date===d).reduce((n,e)=>n+e.amount,0)]));else bars('Spending by week',weeks.map((v,i)=>['Week '+(i+1),v]))
 }
 function paint(){
  for(const item of [sheet,scheduleCard,habitForm,...panel.querySelectorAll('section')]){
@@ -331,7 +340,7 @@ function paint(){
  panel.replaceChildren()
  for(const tab of tabs.children)tab.setAttribute('aria-current',String(tab.textContent===active))
  if(active==='Today'){dashboard();dailyAreas();trackingPanel(selected)}
- if(active==='Planner'){const menu=card(panel,'Planner');for(const name of ['Work','Groceries','Notebook','Skin & hair','Network','Money','More'])menu.append(act(name,()=>jump(name)))}
+ if(active==='Planner'){const menu=card(panel,'Planner');for(const name of ['Work','Groceries','Notebook','Skin & hair','Fitness','Network','Money','More'])menu.append(act(name,()=>jump(name)))}
  if(active==='Insights')insights()
  if(active==='Levels')levels()
  if(active==='Challenges')challenges()
@@ -344,6 +353,7 @@ function paint(){
  if(active==='Skin & hair')care()
  if(active==='Network')listView('Network','contacts','Person or follow-up',true)
  if(active==='Money')money()
+ if(active==='Fitness')fitness()
  if(active==='More'){show(habitForm);listView('Reminders','reminders','Reminder',true);show(el('list').closest('section'));show(el('week').closest('section'))}
 }
 document.title='Dayleaf · Daily planner'
