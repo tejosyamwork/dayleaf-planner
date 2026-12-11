@@ -258,7 +258,7 @@ topbar.textContent='Dayleaf'
 const tabs=document.createElement('nav')
 tabs.setAttribute('aria-label','Planner sections')
 topbar.append(tabs)
-let active='Calendar', selected=new Date(), moneyMonth=localISO().slice(0,7)
+let active=location.hash==='#fitness'?'Fitness':'Calendar', selected=new Date(), moneyMonth=localISO().slice(0,7)
 const planner=state.planner??={}
 for(const field of ['groceries','care','contacts','reminders','ledger'])planner[field]??=[]
 function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
@@ -306,6 +306,14 @@ let careDate=localISO()
 function care(){
  const c=card(panel,'Skin & hair'), f=node('form');c.append(f)
  const chosen=field(c,'date','Routine date',careDate);chosen.onchange=()=>{if(chosen.value){careDate=chosen.value;paint()}}
+ const strip=node('nav',null,'days');strip.setAttribute('aria-label','Routine week');c.insertBefore(strip,f)
+ for(const iso of plannerWeek(careDate)){
+  const day=fromKey(iso),steps=planner.care,done=steps.filter(r=>r.done[iso]).length
+  const button=act(day.toLocaleDateString(undefined,{weekday:'short'}),()=>{careDate=iso;paint()})
+  button.append(node('strong',day.getDate()),node('small',done+' / '+steps.length))
+  button.setAttribute('aria-pressed',String(iso===careDate));if(iso===careDate)button.className='selected'
+  strip.append(button)
+ }
  const name=field(f,'text','Routine step'),period=node('select');period.setAttribute('aria-label','Routine time')
  for(const p of ['Morning','Evening','Hair'])period.append(node('option',p));f.append(period,node('button','Add step'));f.onsubmit=e=>{e.preventDefault();if(name.value.trim()){planner.care.push({name:name.value.trim(),period:period.value,done:{}});refresh()}}
  for(const p of ['Morning','Evening','Hair']){const box=card(panel,p);const steps=planner.care.filter(r=>r.period===p);for(const r of steps)line(box,r.name,!!r.done[careDate],v=>r.done[careDate]=v);if(!steps.length)empty(box,'No steps scheduled.')}
@@ -340,7 +348,12 @@ function paint(){
  panel.replaceChildren()
  for(const tab of tabs.children)tab.setAttribute('aria-current',String(tab.textContent===active))
  if(active==='Today'){dashboard();dailyAreas();trackingPanel(selected)}
- if(active==='Planner'){const menu=card(panel,'Planner');for(const name of ['Work','Groceries','Notebook','Skin & hair','Fitness','Network','Money','More'])menu.append(act(name,()=>jump(name)))}
+ if(active==='Planner'){
+  const menu=card(panel,'Planner'),sections=node('div')
+  sections.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px'
+  menu.append(sections)
+  for(const name of ['Fitness','Work','Groceries','Notebook','Skin & hair','Network','Money','More'])sections.append(act(name,()=>jump(name)))
+ }
  if(active==='Insights')insights()
  if(active==='Levels')levels()
  if(active==='Challenges')challenges()
@@ -358,4 +371,5 @@ function paint(){
 }
 document.title='Dayleaf · Daily planner'
 </script><script src="dayleaf-tracking.js"></script><script>applyTheme();paint()
+window.addEventListener('hashchange',()=>{if(location.hash==='#fitness')jump('Fitness')})
 </script><style>#grid td:has(input:checked){background:#c4dfca}#grid th .streak{color:#386042;font-weight:650}</style></html>
