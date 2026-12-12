@@ -239,6 +239,32 @@ document.addEventListener('submit',()=>setTimeout(drawMonth,0),true)
 </script><style>
 main,header{max-width:1550px}.month-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.month-nav h2{margin:0}.month-nav button{padding:6px 12px}.scroll{overflow:auto;margin-top:18px}#grid{width:100%;border-spacing:0;font-size:14px}#grid td,#grid th{min-width:34px;text-align:center;border-right:1px solid #dbe0d6;border-bottom:1px solid #dbe0d6;padding:6px 2px}#grid th{background:#eef2e9}#grid th:first-child{position:sticky;left:0;text-align:left;padding-left:9px;min-width:125px;max-width:190px;overflow-wrap:anywhere}#grid small{display:block;font-size:11px;font-weight:400}#grid .today{background:#dcecd8}#grid input{width:18px;height:18px;accent-color:#315e46;cursor:pointer}#grid td:empty{background:#f5f5f0}
 </style><style>
+[data-screen]:is([data-screen=Today],[data-screen=Fitness],[data-screen=Money]) section{padding:16px 18px;border-radius:15px;margin-bottom:9px}
+[data-screen] .area-card h2{display:flex;justify-content:space-between;align-items:baseline;margin:0}
+[data-screen] .area-card progress{display:block;width:100%;height:7px;accent-color:#c48c52}
+.columns>div:last-child .area-card progress{accent-color:#b97790}
+[data-screen=Today] .days strong{width:2em;height:2em;line-height:2;margin:3px auto 0;border:1px solid currentColor;border-radius:50%}
+[data-screen=Today] .days button.selected,.period-controls button[aria-pressed=true]{background:#241f20;color:white}
+[data-screen=Today] .barline{justify-content:flex-start;gap:5px}
+[data-screen=Today] .barline button,.period-controls button[aria-pressed=false]{background:var(--paper);color:var(--ink)}
+.workout-score{display:block;font-size:2.8rem;line-height:1.1}
+.workout-row{display:grid;grid-template-columns:5rem 1fr auto;border-top:1px solid var(--line);padding:8px 0;align-items:center}
+[data-screen=Fitness] .fitness-layout{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
+[data-screen=Fitness] .training-days{background:#272326;color:#faf6f2}
+.training-days .month-days button{min-height:0;aspect-ratio:1;width:100%;max-width:46px;border-radius:50%;text-align:center;padding:0;background:transparent;color:inherit;border:1px solid #817881}
+.training-days .month-days button[aria-pressed=true]{background:#b5d5bb;color:#212521}
+.period-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+[data-screen=Money] .category-chips{width:100%;gap:5px}
+[data-screen=Money] .category-chips button:before{content:'●';margin-right:5px;color:#528562}
+[data-screen=Money] .category-chips button:nth-child(3n):before{color:#bd8551}
+[data-screen=Money] .category-chips button:nth-child(3n+2):before{color:#8188bd}
+[data-screen=Money] form:has(.category-chips)>button{width:100%}
+@media(max-width:760px){[data-screen=Fitness] .fitness-layout{grid-template-columns:1fr}}
+.fitness-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+.fitness-layout .month-days button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.category-chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}
+.category-chips button{background:var(--base);color:var(--ink);font-size:.85rem}
+@media(max-width:760px){.fitness-layout{grid-template-columns:1fr}}
 :root{--ink:#201e1b;--paper:#fcfbf8;--base:#eae7e1;--line:#e8e5df}body{background:var(--base);color:var(--ink);font:15px/1.45 "DM Sans","Segoe UI",sans-serif}header,main{max-width:1280px;padding:18px 24px}header{border:0;display:flex;align-items:center;gap:18px;font:700 17px inherit}header nav{display:flex;overflow:auto;gap:3px;background:var(--paper);padding:4px;border-radius:24px}button{background:#1e1d1a;color:white;border-radius:24px;font-size:14px}header button{background:transparent;color:var(--ink);white-space:nowrap}header button[aria-current=true],.days .selected{background:#171614;color:white}main{padding-top:0}section,.card{background:var(--paper);border:0;border-radius:18px;padding:20px;margin:0 0 12px}h1,h2,h3{font-family:"DM Sans","Segoe UI",sans-serif;font-weight:650;letter-spacing:-.035em}h1{font-size:clamp(32px,4vw,52px);margin:0 0 5px}h2{font-size:21px}p{margin:7px 0}.hero,.days,.columns,.barline{display:flex;gap:12px}.hero,.barline{align-items:center;justify-content:space-between}.hero{min-height:148px;padding:26px 32px}.metric{font-size:42px;line-height:1}.stones{display:grid;justify-items:center;margin-left:auto;margin-right:5%}.stones i{height:16px;border-radius:50%;width:46px;background:#efc898}.stones i:nth-child(2){width:60px;background:#d9aabe}.stones i:nth-child(3){width:74px;background:#ccbed5}.stones i:nth-child(4){width:90px;background:#a6c6a9}.days{margin:9px 0 14px}.days button{flex:1;background:var(--paper);color:var(--ink);border-radius:13px;padding:8px}.days strong{display:block}.columns{align-items:flex-start}.columns>div{flex:1;min-width:0}.entry{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.entry input{width:17px;height:17px;accent-color:#799e76}.entry:has(:checked) span{text-decoration:line-through;color:#777}.muted,.entry small{color:#67635d}input,select,textarea{font:inherit;max-width:100%;padding:7px;border:1px solid #d3d0ca;border-radius:8px}textarea{width:100%}form{align-items:center;margin:10px 0}meter{width:100%}.compact{padding:4px 12px}.sheetlink{margin:8px 0}#warning:empty{display:none}#board{background:transparent;padding:0}.days button:focus-visible,button:focus-visible{outline:3px solid #9478ab}body [hidden]{display:none!important}@media(max-width:760px){header,.columns{display:block}header nav{margin-top:8px}main,header{padding:12px}.hero{padding:16px}.stones{display:none}.days{gap:3px}.days button{padding:6px 1px}.metric{font-size:30px}}
 </style>
 <script>
@@ -280,7 +306,7 @@ function dashboard(){
  const tasks=(state.tasks||[]).filter(t=>t.date===iso).sort((a,b)=>a.time.localeCompare(b.time))
  const scheduled=state.habits.filter(name=>habitDue(name,selected)),checked=(state.done[key]||[]).filter(name=>scheduled.includes(name)),total=tasks.length+scheduled.length,done=tasks.filter(t=>t.completed).length+checked.length
  const hero=card(panel);hero.className='hero';const intro=node('div'),hour=new Date().getHours()
- intro.append(node('h1',today?'Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+'.':selected.toLocaleDateString(undefined,{weekday:'long'})),node('p',selected.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}),'muted'))
+ intro.append(node('h1',selected.toLocaleDateString(undefined,{weekday:'long'})),node('p',selected.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}),'muted'))
  const stones=node('div',null,'stones');for(let i=0;i<4;i++)stones.append(node('i'))
  const stats=node('div');stats.append(node('strong',(total?Math.round(done*100/total):0)+'%','metric'),node('p',done+' of '+total+' complete','muted'));hero.append(intro,stones,stats)
  const monday=new Date(selected);monday.setDate(monday.getDate()-(monday.getDay()+6)%7)
@@ -289,6 +315,7 @@ function dashboard(){
  controls.append(act('‹ Previous week',()=>shift(-7)),act('Today',()=>{selected=new Date();paint()}),act('Next week ›',()=>shift(7)))
  const days=node('div',null,'days');panel.append(days)
  for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(d.getDate()+i);const b=act(d.toLocaleDateString(undefined,{weekday:'short'}),()=>{selected=d;paint()});b.append(node('strong',d.getDate()));if(localISO(d)===iso)b.className='selected';days.append(b)}
+ dailyAreas()
  const [a,b,c]=columns(),sched=card(a,selected.toLocaleDateString(undefined,{weekday:'long'})+' schedule')
  tasks.forEach(t=>taskLine(sched,t));if(!tasks.length)empty(sched,'No tasks scheduled.');sched.append(act('Schedule tasks',()=>{jump('Calendar');taskNames.focus()}))
  const trackers=card(b,'Trackers');for(const name of scheduled)line(trackers,name,checked.includes(name),v=>{state.done[key]=v?[...checked,name]:checked.filter(n=>n!==name)})
@@ -320,11 +347,12 @@ function care(){
 }
 let moneyView='Month',moneyDay=localISO()
 function money(){
- const head=card(panel,'Money'),view=picker(head,'View',['Month','Week'],moneyView)
- view.onchange=()=>{moneyView=view.value;paint()}
+ const controls=node('div',null,'period-controls');panel.append(controls)
+ for(const mode of ['Month','Week']){const b=act(mode,()=>{moneyView=mode;paint()});b.setAttribute('aria-pressed',String(mode===moneyView));controls.append(b)}
  const weekly=moneyView==='Week'
+ const head=card(panel,weekly?'Left this week':'Left this month')
  const range=plannerWeek(moneyDay)
- const input=field(head,weekly?'date':'month',weekly?'Week containing':'Budget month',weekly?moneyDay:moneyMonth)
+ const input=field(controls,weekly?'date':'month',weekly?'Week containing':'Budget month',weekly?moneyDay:moneyMonth)
  input.onchange=()=>{if(!input.value)return;if(weekly)moneyDay=input.value;else moneyMonth=input.value;paint()}
  if(weekly)head.append(node('p',range[0]+' – '+range[6]))
  const entries=planner.ledger.filter(x=>weekly?range.includes(x.date):x.date.startsWith(moneyMonth)),sum=kind=>entries.filter(x=>x.kind===kind).reduce((s,x)=>s+x.amount,0)
@@ -334,6 +362,14 @@ function money(){
  for(const [col,kind,title] of [[a,'Expense','Spending'],[b,'Bill','Monthly bills'],[c,'Income','Income']]){
   const box=card(col,title),inputs=addForm(box,[['text',kind==='Expense'?'Category':'Description'],['number','Amount'],['date','Date',weekly?moneyDay:moneyMonth===localISO().slice(0,7)?localISO():moneyMonth+'-01']],(name,amount,date)=>{planner.ledger.push({kind,name,amount:Number(amount),date,paid:false});moneyMonth=date.slice(0,7);moneyDay=date})
   inputs[1].min='0.01';inputs[1].step='0.01'
+  if(kind==='Expense'){
+   const chips=node('div',null,'category-chips')
+   const recent=planner.ledger.filter(x=>x.kind==='Expense').map(x=>x.name).reverse()
+   for(const category of new Set(['Groceries','Bills','Gas','Subscriptions','Online orders','Food & restaurants','Clothes','Other',...recent])){
+    chips.append(act(category,()=>{inputs[0].value=category;inputs[1].focus()}))
+   }
+   const submit=inputs[0].closest('form').querySelector('button');submit.textContent='Add expense';submit.before(chips)
+  }
   for(const x of entries.filter(x=>x.kind===kind)){if(kind==='Bill')line(box,x.name+' · '+fmt(x.amount),x.paid,v=>x.paid=v,x.date);else box.append(node('p',x.name+' · '+fmt(x.amount)+' · '+x.date))}
  }
  const byCat=new Map(),weeks=[0,0,0,0,0]
@@ -346,8 +382,9 @@ function paint(){
   if(item===sheet||item===scheduleCard||item===habitForm||item.id==='tasks'||item.querySelector('#list,#week')){item.hidden=true;main.append(item)}
  }
  panel.replaceChildren()
+ panel.dataset.screen=active
  for(const tab of tabs.children)tab.setAttribute('aria-current',String(tab.textContent===active))
- if(active==='Today'){dashboard();dailyAreas();trackingPanel(selected)}
+ if(active==='Today'){dashboard();trackingPanel(selected)}
  if(active==='Planner'){
   const menu=card(panel,'Planner'),sections=node('div')
   sections.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px'

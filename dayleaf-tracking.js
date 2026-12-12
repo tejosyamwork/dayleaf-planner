@@ -289,9 +289,15 @@ function workBoard(){
 }
 function dailyAreas(){
  const items=(state.tasks||[]).filter(t=>t.date===localISO(selected)&&t.area)
- if(!items.length)return
- const c=card(panel,'Daily progress')
- for(const area of ['Work','Home','Self-care']){const group=items.filter(t=>t.area===area);if(!group.length)continue;const count=group.filter(t=>t.completed).length;c.append(node('p',area+' · '+Math.round(count*100/group.length)+'% · '+count+' of '+group.length+' complete'));const bar=node('progress');bar.value=count;bar.max=group.length;c.append(bar);for(const task of group)taskLine(c,task)}
+ const [work,home,selfCare]=columns()
+ for(const [area,column] of [['Work',work],['Home',home],['Self-care',selfCare]]){
+  const c=card(column,area),group=items.filter(t=>t.area===area)
+  const count=group.filter(t=>t.completed).length
+  c.classList.add('area-card');c.firstChild.append(node('span',(group.length?Math.round(100*count/group.length):0)+'%'))
+  c.append(node('small',group.length?count+' of '+group.length+' complete':'No tasks scheduled.'))
+  const bar=node('progress');bar.setAttribute('aria-label',area+' progress');bar.max=group.length||1;bar.value=count;c.append(bar)
+  for(const task of group)taskLine(c,task)
+ }
 }
 skin.textContent+=' .month-days,.meal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}.month-days button{text-align:left;min-height:60px;background:var(--base);color:var(--ink)}.month-days small{display:block;overflow:hidden}.meal-days input{width:100%}.meal-days label{display:block}.month-layout textarea{display:block;width:100%}summary{cursor:pointer}@media(max-width:760px){.meal-days{grid-template-columns:repeat(2,1fr)}.month-days button{padding:4px}}'
 skin.textContent+=' .work-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.work-week section{padding:12px}.work-week .entry{flex-wrap:wrap}nav[aria-label=\x22Agenda view\x22] button[aria-pressed=false]{background:var(--base);color:var(--ink)}'
@@ -304,25 +310,43 @@ function plannerWeek(iso){
 let fitnessDay=localISO()
 function fitness(){
  const model=planner.fitness??={workouts:[],measurements:[]}
- const week=plannerWeek(fitnessDay),head=card(panel,'Fitness')
+ const week=plannerWeek(fitnessDay),head=card(panel,'Workouts this week')
  const date=field(head,'date','Week containing',fitnessDay)
  date.onchange=()=>{if(date.value){fitnessDay=date.value;paint()}}
  const entries=model.workouts.filter(w=>week.includes(w.date))
  const trained=new Set(entries.map(w=>w.date))
  head.append(node('p',week[0]+' – '+week[6]),node('strong',trained.size+' training days · '+entries.reduce((sum,w)=>sum+w.minutes,0)+' minutes'))
- const log=card(panel,'Workout log')
- const inputs=addForm(log,[['date','Date',fitnessDay],['text','Workout'],['number','Minutes']],(date,name,minutes)=>{model.workouts.push({date,name,minutes:Number(minutes)});fitnessDay=date},'Log workout')
+ const target=model.weeklyGoal||5
+ const goal=field(head,'number','Weekly workout goal',target)
+ goal.min=1;goal.step=1
+ goal.onchange=()=>{if(goal.reportValidity()){model.weeklyGoal=Number(goal.value);refresh()}}
+ const progress=node('progress');progress.max=target;progress.value=entries.length;progress.setAttribute('aria-label','Weekly workout goal')
+ const score=node('strong',entries.length+'/'+target,'workout-score')
+ head.firstChild.after(score);head.append(progress)
+ const layout=node('div',null,'fitness-layout'),left=node('div'),right=node('div')
+ layout.append(left,right);panel.append(layout)
+ const history=card(left,'Workout log')
+ const log=card(right,fitnessDay===localISO()?'Today’s workout':'Workout for '+fitnessDay)
+ const inputs=addForm(history,[['date','Date',fitnessDay],['text','Workout'],['number','Minutes']],(date,name,minutes)=>{model.workouts.push({date,name,minutes:Number(minutes)});fitnessDay=date},'Log workout')
  inputs[2].min=1;inputs[2].step=1
- for(const d of week)for(const w of entries.filter(w=>w.date===d))log.append(node('p',d+' · '+w.name+' · '+w.minutes+' min'))
- const numbers=card(panel,'Body numbers')
+ const daily=entries.filter(w=>w.date===fitnessDay)
+ if(!daily.length)empty(log,'No workouts logged for this day.')
+ for(const w of daily)log.append(node('p',w.name+' · '+w.minutes+' min'))
+ for(const d of week){
+  const row=node('div',null,'workout-row'),items=entries.filter(w=>w.date===d)
+  row.append(node('strong',fromKey(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric'})),node('span',items.map(w=>w.name).join(', ')||'—'),node('small',items.length?items.reduce((n,w)=>n+w.minutes,0)+' min':''))
+  history.append(row)
+ }
+ const numbers=card(left,'Body numbers')
  const measures=addForm(numbers,[['date','Date',fitnessDay],['text','Measurement'],['number','Value'],['text','Unit']],(date,name,value,unit)=>{model.measurements.push({date,name,value,unit});fitnessDay=date},'Save measurement')
  measures[2].step='any'
  for(const m of model.measurements.filter(m=>week.includes(m.date)))numbers.append(node('p',m.date+' · '+m.name+' · '+m.value+' '+m.unit))
- const calendar=card(panel,'Training days'),grid=node('div',null,'month-days')
+ const calendar=card(right,'Training days'),grid=node('div',null,'month-days')
+ calendar.className='training-days'
  calendar.append(node('h3',fromKey(fitnessDay).toLocaleDateString(undefined,{month:'long',year:'numeric'})),grid)
  const days=new Set(model.workouts.map(w=>w.date)),cursor=fromKey(fitnessDay);cursor.setDate(1)
  for(const day of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])grid.append(node('strong',day))
  for(let i=0;i<(cursor.getDay()+6)%7;i++)grid.append(node('span'))
  const month=cursor.getMonth()
- while(cursor.getMonth()===month){const iso=localISO(cursor);const b=act(cursor.getDate()+(days.has(iso)?' ✓':''),()=>{fitnessDay=iso;paint()});b.title=iso;grid.append(b);cursor.setDate(cursor.getDate()+1)}
+ while(cursor.getMonth()===month){const iso=localISO(cursor);const b=act(cursor.getDate()+(days.has(iso)?' ✓':''),()=>{fitnessDay=iso;paint()});b.title=iso;b.setAttribute('aria-pressed',String(iso===fitnessDay));grid.append(b);cursor.setDate(cursor.getDate()+1)}
 }
