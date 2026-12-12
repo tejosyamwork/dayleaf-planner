@@ -311,18 +311,21 @@ let fitnessDay=localISO()
 function fitness(){
  const model=planner.fitness??={workouts:[],measurements:[]}
  const week=plannerWeek(fitnessDay),head=card(panel,'Workouts this week')
- const date=field(head,'date','Week containing',fitnessDay)
+ head.classList.add('workout-summary')
+ const summary=node('div',null,'workout-overview'),controls=node('div',null,'workout-controls')
+ head.append(summary,controls)
+ const date=field(controls,'date','Week containing',fitnessDay)
  date.onchange=()=>{if(date.value){fitnessDay=date.value;paint()}}
  const entries=model.workouts.filter(w=>week.includes(w.date))
  const trained=new Set(entries.map(w=>w.date))
- head.append(node('p',week[0]+' – '+week[6]),node('strong',trained.size+' training days · '+entries.reduce((sum,w)=>sum+w.minutes,0)+' minutes'))
+ summary.append(node('p',week[0]+' – '+week[6]),node('strong',trained.size+' training days · '+entries.reduce((sum,w)=>sum+w.minutes,0)+' minutes'))
  const target=model.weeklyGoal||5
- const goal=field(head,'number','Weekly workout goal',target)
+ const goal=field(controls,'number','Weekly workout goal',target)
  goal.min=1;goal.step=1
  goal.onchange=()=>{if(goal.reportValidity()){model.weeklyGoal=Number(goal.value);refresh()}}
  const progress=node('progress');progress.max=target;progress.value=entries.length;progress.setAttribute('aria-label','Weekly workout goal')
  const score=node('strong',entries.length+'/'+target,'workout-score')
- head.firstChild.after(score);head.append(progress)
+ summary.prepend(score,progress)
  const layout=node('div',null,'fitness-layout'),left=node('div'),right=node('div')
  layout.append(left,right);panel.append(layout)
  const history=card(left,'Workout log')

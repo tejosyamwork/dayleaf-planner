@@ -239,6 +239,24 @@ document.addEventListener('submit',()=>setTimeout(drawMonth,0),true)
 </script><style>
 main,header{max-width:1550px}.month-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.month-nav h2{margin:0}.month-nav button{padding:6px 12px}.scroll{overflow:auto;margin-top:18px}#grid{width:100%;border-spacing:0;font-size:14px}#grid td,#grid th{min-width:34px;text-align:center;border-right:1px solid #dbe0d6;border-bottom:1px solid #dbe0d6;padding:6px 2px}#grid th{background:#eef2e9}#grid th:first-child{position:sticky;left:0;text-align:left;padding-left:9px;min-width:125px;max-width:190px;overflow-wrap:anywhere}#grid small{display:block;font-size:11px;font-weight:400}#grid .today{background:#dcecd8}#grid input{width:18px;height:18px;accent-color:#315e46;cursor:pointer}#grid td:empty{background:#f5f5f0}
 </style><style>
+#board form{align-items:end;gap:10px 12px}
+#board label:has(>select),#board label:has(>input:not([type=checkbox])){display:inline-grid;vertical-align:bottom;gap:4px;max-width:100%;min-width:0}
+#board label>select,#board label>input:not([type=checkbox]){margin:0;min-width:0;max-width:100%}
+#board form>label:has(input:not([type=checkbox]),select){flex:1 1 9rem}
+#board section>label:not(.entry):has(>select,>input:not([type=checkbox])){margin:4px 10px 8px 0}
+#board [role=group],#board nav[aria-label="Agenda view"]{display:flex;gap:6px;flex-wrap:wrap;margin-block:8px}
+#board section>button+button{margin-inline-start:6px;margin-block:3px}
+#board .entry input{flex:none}
+#board .entry span,#board section h2{overflow-wrap:anywhere}
+#board :is(.fitness-layout,.notebook-layout,.meal-days,.work-week)>div{min-width:0}
+#board .heat button{min-width:0;padding-inline:2px}
+#board .period-controls,#board .barline{flex-wrap:wrap}
+@media(max-width:900px) and (min-width:761px){#board .columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}}
+@media(max-width:480px){#board .workout-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#board .workout-controls input{width:100%}#board .workout-controls label{align-content:end}
+#board .heat{grid-template-columns:repeat(7,minmax(0,1fr))}
+#board .days button{min-width:0}#board .month-days{gap:3px}#board .month-days button{min-width:0}
+#board .training-days .month-days strong{font-size:.8rem}}
 [data-screen]:is([data-screen=Today],[data-screen=Fitness],[data-screen=Money]) section{padding:16px 18px;border-radius:15px;margin-bottom:9px}
 [data-screen] .area-card h2{display:flex;justify-content:space-between;align-items:baseline;margin:0}
 [data-screen] .area-card progress{display:block;width:100%;height:7px;accent-color:#c48c52}
@@ -248,6 +266,16 @@ main,header{max-width:1550px}.month-nav{display:flex;align-items:center;justify-
 [data-screen=Today] .barline{justify-content:flex-start;gap:5px}
 [data-screen=Today] .barline button,.period-controls button[aria-pressed=false]{background:var(--paper);color:var(--ink)}
 .workout-score{display:block;font-size:2.8rem;line-height:1.1}
+.workout-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 32px;align-items:center}
+.workout-summary h2{grid-column:1/-1;margin:0}
+.workout-overview{display:grid;gap:6px}
+.workout-overview p{margin:0}
+.workout-overview progress{width:min(100%,18rem);margin:0}
+.workout-controls{display:flex;flex-wrap:wrap;gap:12px 18px}
+.workout-controls label{display:grid;gap:4px}
+.workout-controls input{box-sizing:border-box;width:100%;min-width:0}
+.workout-controls input[type=number]{max-width:9rem}
+@media(max-width:700px){.workout-summary{grid-template-columns:1fr;gap:12px}.workout-controls{padding-top:10px;border-top:1px solid var(--line)}}
 .workout-row{display:grid;grid-template-columns:5rem 1fr auto;border-top:1px solid var(--line);padding:8px 0;align-items:center}
 [data-screen=Fitness] .fitness-layout{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
 [data-screen=Fitness] .training-days{background:#272326;color:#faf6f2}
